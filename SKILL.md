@@ -1,6 +1,6 @@
 ---
 name: claude-cartoon
-description: Make a short animated cartoon or stickman video (9:16, 30-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Use when the user asks for a cartoon, a stickman video, an animated short, an animated explainer or a faceless animated video.
+description: Make a short animated cartoon or stickman video (9:16, 30-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, a 2.5D story world with a real camera and depth, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Use when the user asks for a cartoon, a stickman video, an animated short, an animated history or true-story short, an animated explainer or a faceless animated video.
 ---
 
 # claude-cartoon
@@ -11,6 +11,9 @@ background is SVG you draw in Remotion, so it is exact, cheap to change and neve
 Two styles ship with this skill:
 - **Stickman** (`templates/Stick.tsx`): a circle and lines. The easiest style to get right; best first video.
 - **Flat cartoon person** (`templates/Character.tsx`): big round head, bold outlines, hats, mustache, talking mouth.
+- **2.5D story world** (`templates/World2D.tsx` + `templates/StoryShort.example.tsx`): a whole street drawn as flat SVG on
+  planes at real depths, one pinhole camera, depth blur, haze, light that follows the story. For true-story and history
+  shorts. Its rules, measured on the top story shorts, are in `reference/story-look.md`: read it before you build one.
 
 Read `reference/checklist.md` before the first render. Read `reference/prompts.md` if the user wants to see the exact
 prompts this workflow was built from.
@@ -94,8 +97,19 @@ Count limbs on every figure (2 arms, 2 legs, all attached) on full-size stills, 
 - Report to the user: the time each step took, what you fixed after the review, and what is still weak
   (for example: the mouth is not lip-synced, the free voice is good but not premium).
 
+## 2.5D story shorts (the third style)
+Same steps 1-3 and 6-7 as above. Instead of the rig and scenes:
+- Read `reference/story-look.md` first. It holds the measured pace (about 3 words a second, a new shot at least every
+  3.5 s, the first word in the first half second) and the look rules.
+- Copy `templates/World2D.tsx` and change the world to the story: keep the depth list, the camera (`kOf`, `proj`) and
+  `Plane`; redraw the landmark, the buildings and the hero thing (the wave in the example) for your story.
+- Copy `templates/StoryShort.example.tsx`: six shots on word times, a camera move in every shot, a grade per shot
+  (`Grade` with `danger` and `cool`), captions that auto-size to 90 % of the width.
+- Never reuse a shot. If the hero thing shows twice, change the angle and put big people in front the second time.
+- Review with the contact sheet, then run the director pass in a fresh Claude (see `reference/prompts.md`).
+
 ## Honest limits (tell the user)
 - Mouths open and close, they are not phoneme-synced. Fine for an off-screen narrator, weak for a talking character.
 - The free Kokoro voice is clear but you can hear it is not a top paid voice.
-- Stickman and flat cartoon only; no detailed or realistic characters.
+- Stickman, flat cartoon and the 2.5D flat world only; no detailed or realistic characters.
 - Claude Code needs a paid Claude plan; every prompt counts against it.
