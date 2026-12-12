@@ -1,19 +1,24 @@
 ---
 name: claude-cartoon
-description: Make a short animated cartoon or stickman video (9:16, 30-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, a 2.5D story world with a real camera and depth, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Use when the user asks for a cartoon, a stickman video, an animated short, an animated history or true-story short, an animated explainer or a faceless animated video.
+description: Make a short animated cartoon, stickman or 3D story video (9:16, 25-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, a 2.5D story world with a real camera and depth, a 3D story world in three.js (cut-away dioramas, procedural rock, a thermal camera, a camera that never stops) that measures its own frames against a rule book from top 3D shorts, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Use when the user asks for a cartoon, a stickman video, an animated short, an animated history or true-story short, a 3D animated short or 3D facts short, an animated explainer or a faceless animated video.
 ---
 
 # claude-cartoon
 
-You make the whole video yourself: no image generator, no video model, no stock footage. Every character, prop and
-background is SVG you draw in Remotion, so it is exact, cheap to change and never looks like AI slop.
+You make the whole video yourself: no image generator, no video model, no stock footage, no Blender. Every character,
+prop and background is SVG or three.js you write in Remotion, so it is exact, cheap to change and never looks like AI slop.
 
-Two styles ship with this skill:
+Four styles ship with this skill:
 - **Stickman** (`templates/Stick.tsx`): a circle and lines. The easiest style to get right; best first video.
 - **Flat cartoon person** (`templates/Character.tsx`): big round head, bold outlines, hats, mustache, talking mouth.
 - **2.5D story world** (`templates/World2D.tsx` + `templates/StoryShort.example.tsx`): a whole street drawn as flat SVG on
   planes at real depths, one pinhole camera, depth blur, haze, light that follows the story. For true-story and history
   shorts. Its rules, measured on the top story shorts, are in `reference/story-look.md`: read it before you build one.
+- **3D story world** (`templates/three/` + `templates/three/Story3D.example.tsx`): a small three.js world (a cut-away of
+  the ground, a machine, a place) that the camera flies through while the voice tells one true story. Procedural rock,
+  soft shadows, ambient occlusion, reflections, a thermal camera. For facts and true-story shorts about places, objects,
+  machines and nature. Its rule book, measured on 14 top 3D story shorts, is `reference/3d-look.md`: read it first.
+  `examples/kola/` is the finished worked example.
 
 Read `reference/checklist.md` before the first render. Read `reference/prompts.md` if the user wants to see the exact
 prompts this workflow was built from.
@@ -108,8 +113,51 @@ Same steps 1-3 and 6-7 as above. Instead of the rig and scenes:
 - Never reuse a shot. If the hero thing shows twice, change the angle and put big people in front the second time.
 - Review with the contact sheet, then run the director pass in a fresh Claude (see `reference/prompts.md`).
 
+## 3D story shorts (the fourth style)
+One true story with a number that sounds wrong, under 30 seconds, and the camera flies through a small 3D world while
+the voice tells it. Objects, places, machines, nature; no people or faces. Same steps 1-3 (project, story, voice) and
+7 (finish) as above. Instead of the rig and the scenes:
+
+1. **Install** in the project (pin `three`: `postprocessing` 6.37 needs three below 0.179):
+   ```
+   npx remotion add @remotion/three
+   npm i three@0.171.0 @types/three@0.171.0 @react-three/fiber@9.1.2 @react-three/postprocessing@3.0.4 postprocessing@6.37.6
+   pip install opencv-python numpy
+   ```
+   `npx remotion add` installs `@remotion/three` at the same version as `remotion`. Copy `templates/three/` to
+   `anim/src/three/` (`Captions.tsx` goes to `anim/src/`, `words.json` and `vo.wav` to `anim/public/`). To open the worked
+   example, copy `templates/` and `examples/` into `anim/src/` side by side, as they are in this repo.
+2. **Read `reference/3d-look.md`.** The table is what the top 3D shorts measure; the 8 rules are what the fix rounds taught.
+3. **Story:** every line after the first is a picture. Check every number against a source before the voice. Only numbers
+   the voice says go on screen (rule 6): the example takes each shot's number from its own sentence.
+4. **Build the world** from `templates/three/Story3D.example.tsx`. Keep: `makeTiming` (one shot per sentence, the cut 3
+   frames before it, the end 0.32 s after the last word), the camera moves (`move`, `orbitCam`, `mixCam`: every shot moves
+   from its first frame to the cut, and a move that comes back mirrors itself), `Look`, the number and the captions.
+   Rebuild the models for your story with `geo.ts` (`extrudeProfile` for a cut-away, `latticeTowerGeo`, `terrainGeo`,
+   `mountainsGeo`) and `tex.ts` (`rockTex`, `layersTex`, `snowTex`, `rustTex`, `concreteTex`). Look up what the real
+   thing looks like first. Close-ups get their own small set with a tiled texture (`examples/kola/Bit.tsx`), not a camera
+   pushed into the big slab. Several sets in one short: see `examples/kola/Kola.tsx` (one component per shot).
+5. **Heat you can't see** (anything under about 500 °C) is never glowing lava: fade in `thermal` in `Look` on the word
+   that says the temperature, light the hot spot brightest, and label it THERMAL VIEW.
+6. **Measure and fix before the user sees anything** (the loop in `reference/3d-look.md`):
+   ```
+   npx remotion render src/index.ts Story3D out/draft.mp4 --scale=0.5
+   python scripts/measure_stills.py out/draft.mp4
+   ```
+   Every target must say ok. Fix the light, the backdrop, the exposure per shot and the camera distance first, the grade
+   (`sat`, `bright`) last; render and measure again. Then the contact sheet and `reference/checklist.md`, as in the
+   review step of the main workflow.
+   Tell the user the numbers you started at and ended at, and any that are still off.
+7. **Render the final once**, at full size. It is slow: a 27-second 3D short took 42 minutes on a desktop PC.
+
+To check a new look against the top videos of a style, measure them yourself: download them at 480p for measuring only
+(`yt-dlp`), run `python scripts/measure.py *.mp4`, and write the medians into a rule book like `reference/3d-look.md`.
+Never reuse their footage.
+
 ## Honest limits (tell the user)
 - Mouths open and close, they are not phoneme-synced. Fine for an off-screen narrator, weak for a talking character.
 - The free Kokoro voice is clear but you can hear it is not a top paid voice.
-- Stickman, flat cartoon and the 2.5D flat world only; no detailed or realistic characters.
+- Stickman, flat cartoon, the 2.5D flat world and the 3D world; no detailed or realistic characters.
+- 3D: no people or faces yet, and renders are slow (minutes per second of video at 1080x1920 with shadows, ambient
+  occlusion and depth of field).
 - Claude Code needs a paid Claude plan; every prompt counts against it.
