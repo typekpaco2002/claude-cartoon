@@ -1,2 +1,3 @@
 scripts/kokoro/
 __pycache__/
+scripts/face_landmarker.task

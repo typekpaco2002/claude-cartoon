@@ -1,6 +1,6 @@
 ---
 name: claude-cartoon
-description: Make a short animated cartoon, stickman or 3D story video (9:16, 25-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, a 2.5D story world with a real camera and depth, a 3D story world in three.js (cut-away dioramas, procedural rock, a thermal camera, a camera that never stops) that measures its own frames against a rule book from top 3D shorts, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Use when the user asks for a cartoon, a stickman video, an animated short, an animated history or true-story short, a 3D animated short or 3D facts short, an animated explainer or a faceless animated video.
+description: Make a short animated cartoon, stickman or 3D story video (9:16, 25-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, a 2.5D story world with a real camera and depth, a 3D story world in three.js (cut-away dioramas, procedural rock, a thermal camera, a camera that never stops) that measures its own frames against a rule book from top 3D shorts, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Also makes the user's own drawing talk with lip-sync (Rhubarb mouth cues, poses lined up, the head bending at the neck). Use when the user asks for a cartoon, a stickman video, an animated short, an animated history or true-story short, a 3D animated short or 3D facts short, an animated explainer or a faceless animated video, or a talking cartoon or mascot of themselves.
 ---
 
 # claude-cartoon
@@ -154,8 +154,34 @@ To check a new look against the top videos of a style, measure them yourself: do
 (`yt-dlp`), run `python scripts/measure.py *.mp4`, and write the medians into a rule book like `reference/3d-look.md`.
 Never reuse their footage.
 
+## Talking character from your own drawing (lip-synced, the fifth style)
+Use this when the user has a drawing of a character (a mascot, a caricature of themselves) and wants it to talk on camera
+with their voice. It is a puppet, not a video model: the drawing never gets redrawn, and each new video costs $0.
+1. **One reference drawing:** front-facing, mouth closed, plain background, from the waist up, both hands visible.
+2. **8-10 poses** with any image model that edits from a reference (one call per pose, two takes each, keep the better one).
+   Use the pose prompt in `reference/prompts.md`: same face and style, only the pose changes, head upright at the same
+   place, MOUTH CLOSED, flat green #00B140 background. Typical set: pointing up, stop hand, three fingers, presenting,
+   thinking, thumbs up, both hands up, worried, pointing down, shrug. Name the files `up.png`, `stop.png`, ...
+3. **Cut and line up:** `python scripts/poses_cut.py poses_raw/ anim/public/poses --ref up`. It keys the green, lines
+   every head up on the eyes and then on the whole head (the eyes alone drift when he looks sideways), and paints the drawn
+   mouth out. Check the result on a sheet: switching between any two poses must not move the head.
+4. **Neck maps:** `python scripts/neck_maps.py anim/public/poses` (set `ROT_M` in `Talker.tsx` to the number it prints).
+5. **Voice + mouth cues:** record the user (or any voice), then
+   `python scripts/lipsync.py voice.mp3 script.txt anim/public/cues.json --rhubarb <path to rhubarb>`
+   (Rhubarb Lip Sync 1.14, free, MIT: https://github.com/DanielSWolf/rhubarb-lip-sync/releases). Always pass the script:
+   without it Rhubarb guesses the words. Word timings for the motion: `python scripts/words.py voice.wav script.txt words.json`.
+6. **Composition:** copy `templates/Talker.tsx` into `anim/src/`. Build a pose plan from the words (a new pose when the
+   sentence changes, and the matching pose when the words say it: "three" -> three fingers, "stop" -> stop hand), then
+   `<Talker st={talkerState(t, CUES, WORDS, PLAN)} ... />`. Restyle the mouth colours to the drawing's outline.
+   The head tilts and nods on the stressed words (add them to `KEYW`), he blinks on an irregular rhythm and breathes.
+7. Review a contact sheet as in step 6 above: no head jump on a pose change, the mouth sits on the face in every pose
+   (watch poses with a hand near the chin), no seam at the neck when the head tilts.
+
 ## Honest limits (tell the user)
-- Mouths open and close, they are not phoneme-synced. Fine for an off-screen narrator, weak for a talking character.
+- The SVG rigs (Stick, Character) open and close the mouth without phoneme sync. For a lip-synced talking character from a
+  drawing, use the Talker section above.
+- Talker: the arms switch between poses (you can see the cut), the character cannot walk or turn, and a long video needs
+  more poses or people notice them repeating.
 - The free Kokoro voice is clear but you can hear it is not a top paid voice.
 - Stickman, flat cartoon, the 2.5D flat world and the 3D world; no detailed or realistic characters.
 - 3D: no people or faces yet, and renders are slow (minutes per second of video at 1080x1920 with shadows, ambient

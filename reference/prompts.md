@@ -103,3 +103,16 @@ With this skill installed you don't need the rounds: start from `templates/three
 - How stuff works: how a credit card payment travels, how GPS knows where you are.
 - 3D: the deepest hole on Earth, inside a volcano, a shipwreck on the sea floor, how a dam holds back a lake.
 Keep one concrete number per story and say it out loud.
+
+## Talker: the pose prompt (one call per pose, the reference drawing attached)
+> The same cartoon character as in the reference image: exactly the same face, hair, eyebrows, eye colour, marks on the
+> face, clothes and accessories, and exactly the same drawing style (outline thickness, flat fills, shading). Only the pose
+> changes. **[POSE]** His head is upright and faces the viewer, the same size and at the same place in the frame as in the
+> reference (top of the hair near the top, head centered). Both eyes open. MOUTH CLOSED, one short simple line, no teeth,
+> nothing covering the mouth. From the waist up, both hands fully inside the frame, natural hands with five fingers.
+> Background: one flat solid pure green #00B140, nothing else, no shadow, no props, no text, no letters, no logo.
+
+[POSE] examples: "His right hand (on the left side of the picture) is raised beside his head with the index finger
+pointing straight up; the other arm hangs relaxed." / "He is thinking: his right hand is under his chin with the index
+finger along his cheek, never covering the mouth; eyes looking up to the side, one eyebrow raised." / "He shrugs: both
+forearms out to the sides with palms up at waist height, shoulders raised, eyebrows up."

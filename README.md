@@ -37,6 +37,10 @@ rounds, render included). Every picture in all four is code: $0 on top of the Cl
 | `scripts/tts.py` | Free local narration with Kokoro (CPU, no API key) |
 | `scripts/words.py` | Word timings with faster-whisper plus a word-error check against your script |
 | `scripts/sheet.py` | Contact sheet of any video (even frames or chosen times) |
+| `templates/Talker.tsx` | Talking character from your own drawing: poses, Rhubarb lip-sync with 9 SVG mouths, head that bends at the neck, blinks |
+| `scripts/poses_cut.py` | Keys your green-screen poses, lines every head up (eyes, then the whole head) and paints the drawn mouth out |
+| `scripts/neck_maps.py` | The two maps that let the head tilt and nod while the body stays put |
+| `scripts/lipsync.py` | Mouth cues from your voice with Rhubarb Lip Sync (free, offline), using your script as the dialog |
 
 ## Install
 1. You need [Claude Code](https://claude.com/claude-code) (paid Claude plan), Node.js 18+, Python 3.10+ and ffmpeg.
@@ -61,7 +65,7 @@ Then ask, for example:
 > first, and measure your frames against the rule book before you show me.
 
 ## Honest limits
-- Mouths open and close but are not lip-synced to the words. Best with an off-screen narrator.
+- The SVG rigs open and close the mouth without lip-sync. For real lip-sync, use the Talker module (your drawing + Rhubarb).
 - The free voice is clear, but you can hear it is not a premium paid voice.
 - Stickman, flat cartoon, the 2.5D flat world and the 3D world.
 - 3D: no people or faces yet (objects, places, light and a camera), and it renders slowly: a 27-second short took
@@ -74,5 +78,6 @@ Then ask, for example:
   teams need a company licence.
 - Kokoro-82M weights: Apache-2.0. kokoro-onnx and faster-whisper: MIT.
 - three.js, React Three Fiber and @react-three/postprocessing: MIT. postprocessing: Zlib. OpenCV: Apache-2.0.
+- [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync): MIT. MediaPipe and OpenCV (pose alignment): Apache-2.0.
 
 Made by Max Teach AI. Not affiliated with Anthropic.
