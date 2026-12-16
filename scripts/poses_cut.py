@@ -92,14 +92,31 @@ for p in files:
     cx, cy = mouth[:2]
     yy, xx = np.mgrid[0:H, 0:W]
     e = ((xx - cx) / MR[0]) ** 2 + ((yy - cy) / MR[1]) ** 2
-    ring = (e > 1.5) & (e < 3.2) & (wi.sum(2) > 420)
-    col = np.median(wi[ring], axis=0)
+    # skin around the mouth: opaque pixels of the ring minus the dark outline and shading (works for any skin tone)
+    px = wi[(e > 1.5) & (e < 3.2) & (a2 > 0.9)]
+    lum = px.sum(1)
+    col = np.median(px[lum > np.percentile(lum, 35)], axis=0)
     k = np.clip((1.25 - e) / 0.35, 0, 1)[:, :, None]
     cv2.imwrite(str(OUT / f"pose_{name}.png"), np.dstack([wi * (1 - k) + col * k, a2 * 255]).astype(np.uint8))
-    skin = lambda q: [int(v) for v in np.median(wi[int(q[1]) - 5:int(q[1]) + 6, int(q[0]) - 8:int(q[0]) + 9].reshape(-1, 3), axis=0)[::-1]]
+    def eye(v):
+        # the drawn eye white around the landmark centre (cartoon eyes are bigger than the landmarks say); lid = face skin,
+        # never a sample under the eye (that hits glasses frames, lashes or shading)
+        cx0, cy0 = Q[v].mean(0)
+        box = dict(x=float(cx0), y=float(cy0), w=float(abs(Q[v[0]][0] - Q[v[1]][0])), h=float(abs(Q[v[2]][1] - Q[v[3]][1])))
+        x0, y0 = int(cx0) - 90, int(cy0) - 90
+        win = wi[max(y0, 0):y0 + 181, max(x0, 0):x0 + 181]
+        white = ((win.min(2) > 200) & (a2[max(y0, 0):y0 + 181, max(x0, 0):x0 + 181] > 0.9)).astype(np.uint8)
+        n, lab, st, cen = cv2.connectedComponentsWithStats(white, 8)
+        if n > 1:
+            d = [(np.hypot(cen[i][0] - 90, cen[i][1] - 90), i) for i in range(1, n) if st[i][4] > 150]
+            if d and min(d)[0] < 45:  # the lid covers both: the landmark eye and the drawn white (union of the two boxes)
+                i = min(d)[1]
+                l0, t0 = min(box["x"] - box["w"] / 2, x0 + st[i][0]), min(box["y"] - box["h"] / 2, y0 + st[i][1])
+                r0, b0 = max(box["x"] + box["w"] / 2, x0 + st[i][0] + st[i][2]), max(box["y"] + box["h"] / 2, y0 + st[i][1] + st[i][3])
+                box = dict(x=float((l0 + r0) / 2), y=float((t0 + b0) / 2), w=float(r0 - l0), h=float(b0 - t0))
+        return {k: round(v2, 1) for k, v2 in box.items()} | {"lid": [int(v2) for v2 in col[::-1]]}
     meta["poses"][name] = {"mouth": mouth, "skin": [int(v) for v in col[::-1]], "scale": round(float(s), 3),
-                           "eyes": [{"x": round(float(Q[v].mean(0)[0]), 1), "y": round(float(Q[v].mean(0)[1]), 1), "w": round(float(abs(Q[v[0]][0] - Q[v[1]][0])), 1),
-                                     "h": round(float(abs(Q[v[2]][1] - Q[v[3]][1])), 1), "lid": skin((Q[v].mean(0)[0], Q[v[3]][1] + 22))} for v in (EYES["r"], EYES["l"])]}
+                           "eyes": [eye(v) for v in (EYES["r"], EYES["l"])]}
     print(name, "ok")
 (OUT / "poses.json").write_text(json.dumps(meta, indent=1))
 print("wrote", OUT / "poses.json", len(meta["poses"]), "poses")
