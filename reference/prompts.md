@@ -116,3 +116,24 @@ Keep one concrete number per story and say it out loud.
 pointing straight up; the other arm hangs relaxed." / "He is thinking: his right hand is under his chin with the index
 finger along his cheek, never covering the mouth; eyes looking up to the side, one eyebrow raised." / "He shrugs: both
 forearms out to the sides with palms up at waist height, shoulders raised, eyebrows up."
+
+## Walker: the side-view and cut-out puppet kit prompts (two calls, reference attached)
+Do not ask the image model for a walk-cycle sprite sheet or separate key poses: the face, clothes and height drift between
+frames. Generate one clean side-view standing reference, then one 16:9 kit of separate body parts:
+
+1. **Full-body side view** (`9:16`, reference = your character drawing, 2 takes, keep the cleaner one):
+   > The same cartoon character as in the reference image: exactly the same face, hair, glasses/accessories, clothes and
+   > flat cartoon style with bold even dark outlines, flat fills and one soft cel shade. Full body from head to shoes,
+   > seen exactly from the side in profile, facing to the RIGHT of the picture, standing straight and relaxed, arms hanging
+   > at his sides, both feet flat on the ground next to each other, one eye and the side of the glasses visible, mouth
+   > closed. The whole figure inside the frame with space above and below. Background: one flat solid pure green #00B140,
+   > nothing else, no floor line, no shadow, no props, no text, no letters, no logo.
+
+2. **Cut-out puppet kit** (`16:9`, reference = the side-view image above, 2 takes, pick the one with all parts cleanly separated):
+   > The same cartoon character as in the reference image: exact same face, clothes and flat cartoon style. A cut-out
+   > paper puppet kit of this character seen from the side in profile facing RIGHT, every body part drawn SEPARATELY with
+   > clear green space between them, nothing overlapping, laid out in a neat grid: the head with the neck; the torso
+   > (no arms, no legs, with a darker shoulder socket); the upper arm; the forearm with the hand; the thigh; the lower leg
+   > with the sneaker. Draw the arm parts and the leg parts twice (near side and far side). Each part has rounded ends at
+   > the joints so they can overlap when assembled. Same style, same colours, mouth closed. Background: one flat solid pure
+   > green #00B140, nothing else, no floor line, no shadow, no props, no text, no letters, no logo.

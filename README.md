@@ -41,6 +41,9 @@ rounds, render included). Every picture in all four is code: $0 on top of the Cl
 | `scripts/poses_cut.py` | Keys your green-screen poses, lines every head up (eyes, then the whole head) and paints the drawn mouth out |
 | `scripts/neck_maps.py` | The two maps that let the head tilt and nod while the body stays put |
 | `scripts/lipsync.py` | Mouth cues from your voice with Rhubarb Lip Sync (free, offline), using your script as the dialog |
+| `templates/Walker.tsx` | Walking cut-out puppet from one side-view parts kit: 2-bone IK legs, locked feet, hip bob, optional profile Rhubarb mouths |
+| `scripts/kit_cut.py` | Cuts a green-screen puppet kit into 12 RGBA parts + `rig.json` pivots, splits shins/shoes, erases knee/elbow seam outlines |
+| `scripts/head_mouth.py` | Paints the drawn mouth line out of the side-view head so `Walker` can draw 9 lip-synced profile mouths |
 
 ## Install
 1. You need [Claude Code](https://claude.com/claude-code) (paid Claude plan), Node.js 18+, Python 3.10+ and ffmpeg.
@@ -64,8 +67,20 @@ Then ask, for example:
 > Make a 3D story short about the deepest hole on Earth. Use the claude-cartoon skill, 3D style. Check every number
 > first, and measure your frames against the rule book before you show me.
 
+## Walking character (cut-out puppet)
+To make your own drawn character walk (and optionally talk in profile) without redrawing the face per frame:
+1. Generate one full-body side-view picture and one `16:9` separate-parts puppet kit on flat green `#00B140` (prompts in `reference/prompts.md`).
+2. Cut the 12 parts and joint pivots, and optionally paint out the side mouth for Rhubarb lip-sync:
+   ```
+   pip install pillow numpy scipy
+   python scripts/kit_cut.py kit.png anim/public/puppet
+   python scripts/head_mouth.py anim/public/puppet
+   ```
+3. Copy `templates/Walker.tsx` and `rig.json` into `anim/src/` and drive horizontal travel with `walkSpeed(opts) * s * amt` so planted feet stay locked to the ground.
+
 ## Honest limits
-- The SVG rigs open and close the mouth without lip-sync. For real lip-sync, use the Talker module (your drawing + Rhubarb).
+- The SVG rigs open and close the mouth without lip-sync. For real lip-sync, use the Talker module (your drawing + Rhubarb), or `Walker` for walking + talking in profile.
+- `Walker` is a 2D side-profile cut-out puppet on flat ground: no airborne running flight phase, no smooth 3D turns, no stairs.
 - The free voice is clear, but you can hear it is not a premium paid voice.
 - Stickman, flat cartoon, the 2.5D flat world and the 3D world.
 - 3D: no people or faces yet (objects, places, light and a camera), and it renders slowly: a 27-second short took

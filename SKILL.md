@@ -1,6 +1,6 @@
 ---
 name: claude-cartoon
-description: Make a short animated cartoon, stickman or 3D story video (9:16, 25-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, a 2.5D story world with a real camera and depth, a 3D story world in three.js (cut-away dioramas, procedural rock, a thermal camera, a camera that never stops) that measures its own frames against a rule book from top 3D shorts, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Also makes the user's own drawing talk with lip-sync (Rhubarb mouth cues, poses lined up, the head bending at the neck). Use when the user asks for a cartoon, a stickman video, an animated short, an animated history or true-story short, a 3D animated short or 3D facts short, an animated explainer or a faceless animated video, or a talking cartoon or mascot of themselves.
+description: Make a short animated cartoon, stickman or 3D story video (9:16, 25-40 s, for YouTube Shorts, TikTok or Reels) entirely in code with Remotion. Covers the story, a free local voice (Kokoro), word timings (faster-whisper), an SVG character rig with real joints, a 2.5D story world with a real camera and depth, a 3D story world in three.js (cut-away dioramas, procedural rock, a thermal camera, a camera that never stops) that measures its own frames against a rule book from top 3D shorts, scenes cut on spoken words, captions, a contact-sheet review pass that catches the usual mistakes, and a seamless loop. Also makes the user's own drawing talk with lip-sync (Rhubarb mouth cues, poses lined up, the head bending at the neck) or walk in profile (a cut-out puppet driven by 2-bone IK). Use when the user asks for a cartoon, a stickman video, an animated short, an animated history or true-story short, a 3D animated short or 3D facts short, an animated explainer or a faceless animated video, or a talking or walking cartoon or mascot of themselves.
 ---
 
 # claude-cartoon
@@ -177,11 +177,41 @@ with their voice. It is a puppet, not a video model: the drawing never gets redr
 7. Review a contact sheet as in step 6 above: no head jump on a pose change, the mouth sits on the face in every pose
    (watch poses with a hand near the chin), no seam at the neck when the head tilts.
 
+## Walking character from your own drawing (cut-out puppet)
+Use this when you want your drawn character to walk across the screen (and optionally talk in profile) without redrawing the
+face per frame. Do not ask an image model for a walk-cycle sprite sheet or separate key-pose images: the face, clothes and
+height drift between frames. Instead generate one picture of separate body parts and drive them in code:
+1. **Full-body side view:** from the character reference, generate one full-body side-view standing picture in profile on flat
+   green `#00B140` (prompt in `reference/prompts.md`, 2 takes, keep the cleaner one).
+2. **Cut-out puppet kit:** from that side view, generate one `16:9` kit image with all 12 parts separated on green `#00B140`
+   with rounded joint ends: head+neck, torso (with darker shoulder socket, no arms/legs), 2 upper arms, 2 forearms+hands,
+   2 thighs, 2 lower legs+shoes.
+3. **Cut into parts and pivots:**
+   ```
+   pip install pillow numpy scipy
+   python scripts/kit_cut.py kit.png anim/public/puppet
+   ```
+   It keys the green (preserving glasses cutouts), finds the 12 parts, splits each lower leg into shin + separate shoe so the
+   foot stays flat on the floor, erases internal joint-cap outlines (`decap`) so bent knees and elbows have no seam line, and
+   writes `anim/public/puppet/parts/*.png` + `rig.json`. Adjust the colour checks in `stats()` and the shoulder-socket mask
+   if your character wears different colours than the default hoodie/jeans/sneakers.
+4. **Side-view talking mouth (optional):**
+   ```
+   python scripts/head_mouth.py anim/public/puppet
+   ```
+   Paints the drawn mouth line out of `parts/head.png` into `parts/head_nomouth.png` and records `head.mouth` in `rig.json`.
+   Run `scripts/lipsync.py` for Rhubarb cues, then pass `cue={cueAt(CUES, t)}` to `<Walker />`.
+5. **Composition:** copy `templates/Walker.tsx` and `anim/public/puppet/rig.json` into `anim/src/` (`Walker` imports
+   `./rig.json`). Drive horizontal travel with `walkSpeed(opts) * s * amt` so planted feet stay locked to the ground without
+   skating, and blend `amt` from `1 -> 0` to walk in and stop smoothly.
+
 ## Honest limits (tell the user)
 - The SVG rigs (Stick, Character) open and close the mouth without phoneme sync. For a lip-synced talking character from a
   drawing, use the Talker section above.
-- Talker: the arms switch between poses (you can see the cut), the character cannot walk or turn, and a long video needs
+- Talker: the arms switch between poses (you can see the cut), the character cannot turn, and a long video needs
   more poses or people notice them repeating.
+- Walker: side-profile 2D walk and walk-in-and-stop on flat ground only. It cannot run realistically (no ballistic airborne
+  flight phase or bent runner arms), turn smoothly in 3D (a 2D flip squashes flat), or climb stairs (no per-foot ground height).
 - The free Kokoro voice is clear but you can hear it is not a top paid voice.
 - Stickman, flat cartoon, the 2.5D flat world and the 3D world; no detailed or realistic characters.
 - 3D: no people or faces yet, and renders are slow (minutes per second of video at 1080x1920 with shadows, ambient
